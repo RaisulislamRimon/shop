@@ -19,6 +19,7 @@
                 <div class="field">
                     <label for="password">Password</label>
                     <input id="password" type="password" name="password" required>
+                    <p class="hint"><a href="{{ route('password.request') }}">Forgot your password?</a></p>
                 </div>
 
                 <div class="field">

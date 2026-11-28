@@ -5,8 +5,8 @@ A beginner-friendly shop with the core features you need:
 - Product catalogue with categories, search and pagination
 - Session based shopping cart (add, update, remove, clear)
 - Checkout with cash-on-delivery orders, configurable shipping and tax, automatic stock updates, and restocking when an order is cancelled
+- Customer accounts with email verification, password reset and order history
 - Human-readable order numbers (for example `SHP-20261128-A1B2C3`) and downloadable PDF invoices
-- Customer accounts (register, log in, order history, invoices)
 - Admin panel (dashboard, product CRUD with image upload, categories, order status, invoices)
 - Plain CSS — no `npm` build step required
 
@@ -153,6 +153,13 @@ The same rules are used on the cart, checkout, stored order and invoice.
 php artisan migrate:fresh --seed
 ```
 
+**Test emails locally** — the development `.env` uses `MAIL_MAILER=log`, so verification and
+password-reset emails are written to `storage/logs/laravel.log`. Open the log and copy the link.
+For a real inbox view, use Mailpit (bundled with Laragon) or set up SMTP in `.env`.
+
+New customers must verify their email before checkout. Accounts that existed before verification
+was added are marked verified by the migration, so nobody is locked out.
+
 **Make another user an admin** — open `php artisan tinker` and run:
 
 ```php
@@ -164,8 +171,8 @@ php artisan migrate:fresh --seed
 ## 6. Tests
 
 The core flows are covered by feature tests: catalogue and search, cart, checkout, stock checks,
-shipping and tax rules, order numbers, PDF invoices (including access control), authentication,
-order ownership, and the admin area.
+shipping and tax rules, order numbers, PDF invoices (including access control), registration,
+login, email verification, password reset, order ownership, and the admin area.
 
 ```sh
 php artisan test

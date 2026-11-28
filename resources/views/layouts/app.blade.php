@@ -55,6 +55,20 @@
         </div>
     @endif
 
+    @auth
+        @if (auth()->user() instanceof \Illuminate\Contracts\Auth\MustVerifyEmail
+            && ! auth()->user()->hasVerifiedEmail()
+            && ! request()->routeIs('verification.notice'))
+            <div class="alert alert-error">
+                Your email address is not verified.
+                <form method="POST" action="{{ route('verification.send') }}" class="inline-form">
+                    @csrf
+                    <button type="submit" class="link-button">Send a new verification link</button>
+                </form>
+            </div>
+        @endif
+    @endauth
+
     @yield('content')
 </main>
 

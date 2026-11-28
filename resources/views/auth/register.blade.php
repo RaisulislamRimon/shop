@@ -8,6 +8,8 @@
             <h1>Create your account</h1>
             <p class="muted">It only takes a minute and makes checkout easier.</p>
 
+            <p class="hint">We will email you a verification link after you sign up.</p>
+
             <form method="POST" action="{{ route('register') }}">
                 @csrf
 

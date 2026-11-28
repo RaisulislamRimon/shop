@@ -22,8 +22,7 @@ The current app is a solid MVP, not a finished commercial store. Before a real l
 | Area | What is missing | Why it matters |
 | --- | --- | --- |
 | Payments | Only cash on delivery | Most customers expect card/wallet payment. Add Stripe, PayPal, or a local gateway (bKash, SSLCommerz, Razorpay...) with webhooks and refunds. |
-| Emails | Nothing is sent | Customer needs an order confirmation, admin needs a new-order alert, customer needs a "shipped" email. Queue them. |
-| Accounts | No password reset, no email verification | Customers who forget a password are lost forever. |
+| Emails | Verification and password reset are sent, but there are no order emails | Customer needs an order confirmation, admin needs a new-order alert, customer needs a "shipped" email. Queue them and test real SMTP delivery. |
 | Money rules | Defaults are zero; the client's real policy is not configured | The order total must match what the customer actually pays. Set `SHOP_SHIPPING_*` and `SHOP_TAX_*`, then verify the invoice. |
 | Production env | `APP_ENV=local`, `APP_DEBUG=true`, SQLite, HTTP URL | Leaks debug data and is not a real deployment. |
 | Security | No HTTPS enforcement, no login/register limits (now added), no security headers | Account takeover and data exposure risks. |
@@ -201,6 +200,7 @@ The second path is usually worth the extra 1–2 weeks.
 - [ ] Fresh production `.env` and `APP_KEY`, `APP_DEBUG=false`
 - [ ] HTTPS working, `APP_URL` correct, secure cookies on
 - [ ] Payment gateway live keys + webhook secret configured and tested
+- [ ] Real SMTP delivery tested for verification and password-reset emails
 - [ ] Order confirmation, admin alert and shipped emails tested
 - [ ] Legal pages published (terms, privacy, returns, contact)
 - [ ] Shipping/tax rules and invoice company details match the client's real policy

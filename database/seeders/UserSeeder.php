@@ -11,13 +11,20 @@ class UserSeeder extends Seeder
     {
         $admin = User::firstOrCreate(
             ['email' => 'admin@shop.test'],
-            ['name' => 'Store Admin', 'password' => 'password'],
+            ['name' => 'Store Admin', 'password' => 'password', 'email_verified_at' => now()],
         );
-        $admin->forceFill(['is_admin' => true])->save();
+        $admin->forceFill([
+            'is_admin' => true,
+            'email_verified_at' => $admin->email_verified_at ?? now(),
+        ])->save();
 
-        User::firstOrCreate(
+        $customer = User::firstOrCreate(
             ['email' => 'customer@shop.test'],
-            ['name' => 'Demo Customer', 'password' => 'password'],
+            ['name' => 'Demo Customer', 'password' => 'password', 'email_verified_at' => now()],
         );
+
+        if (! $customer->email_verified_at) {
+            $customer->forceFill(['email_verified_at' => now()])->save();
+        }
     }
 }

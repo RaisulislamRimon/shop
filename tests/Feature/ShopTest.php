@@ -6,9 +6,14 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class ShopTest extends TestCase
@@ -247,14 +252,19 @@ class ShopTest extends TestCase
 
     public function test_customer_can_register_and_log_in(): void
     {
+        Notification::fake();
+
         $this->post(route('register'), [
             'name' => 'New Customer',
             'email' => 'new@example.com',
             'password' => 'secret-password',
             'password_confirmation' => 'secret-password',
-        ])->assertRedirect(route('home'));
+        ])->assertRedirect(route('verification.notice'));
+
+        $user = User::where('email', 'new@example.com')->firstOrFail();
 
         $this->assertAuthenticated();
+        Notification::assertSentTo($user, VerifyEmail::class);
 
         $this->post(route('logout'))->assertRedirect(route('home'));
         $this->assertGuest();
@@ -265,6 +275,88 @@ class ShopTest extends TestCase
         ])->assertRedirect(route('home'));
 
         $this->assertAuthenticated();
+    }
+
+    public function test_unverified_customers_must_verify_their_email_before_checkout(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $this->actingAs($user)
+            ->get(route('checkout.create'))
+            ->assertRedirect(route('verification.notice'));
+
+        $this->get(route('verification.notice'))
+            ->assertOk()
+            ->assertSee('Verify your email');
+    }
+
+    public function test_customer_can_verify_their_email_with_the_signed_link(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $url = URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
+            'id' => $user->id,
+            'hash' => sha1($user->email),
+        ]);
+
+        $this->actingAs($user)->get($url)->assertRedirect(route('home'));
+
+        $this->assertNotNull($user->fresh()->email_verified_at);
+    }
+
+    public function test_verification_email_can_be_resent(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->unverified()->create();
+
+        $this->actingAs($user)
+            ->post(route('verification.send'))
+            ->assertSessionHas('status');
+
+        Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
+    public function test_customer_can_reset_a_forgotten_password(): void
+    {
+        Notification::fake();
+
+        $user = User::where('email', 'customer@shop.test')->firstOrFail();
+
+        $this->post(route('password.email'), ['email' => $user->email])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status');
+
+        $token = null;
+
+        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use (&$token) {
+            $token = $notification->token;
+
+            return true;
+        });
+
+        $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'brand-new-password',
+            'password_confirmation' => 'brand-new-password',
+        ])->assertRedirect(route('login'));
+
+        $this->assertTrue(Hash::check('brand-new-password', $user->fresh()->password));
+    }
+
+    public function test_password_reset_rejects_an_invalid_or_expired_token(): void
+    {
+        $user = User::where('email', 'customer@shop.test')->firstOrFail();
+
+        $this->post(route('password.update'), [
+            'token' => 'not-a-real-token',
+            'email' => $user->email,
+            'password' => 'brand-new-password',
+            'password_confirmation' => 'brand-new-password',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
     }
 
     public function test_cancelling_an_order_restores_product_stock(): void

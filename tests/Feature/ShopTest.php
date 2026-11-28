@@ -266,4 +266,102 @@ class ShopTest extends TestCase
 
         $this->assertAuthenticated();
     }
+
+    public function test_cancelling_an_order_restores_product_stock(): void
+    {
+        $admin = User::where('email', 'admin@shop.test')->firstOrFail();
+        $customer = User::where('email', 'customer@shop.test')->firstOrFail();
+        $product = Product::active()->firstOrFail();
+        $stockBefore = $product->stock;
+
+        $order = $this->createOrderFor($customer, $product, 2);
+
+        $this->assertSame($stockBefore - 2, $product->fresh()->stock);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.orders.update-status', $order), ['status' => Order::STATUS_CANCELLED])
+            ->assertRedirect();
+
+        $this->assertSame(Order::STATUS_CANCELLED, $order->fresh()->status);
+        $this->assertSame($stockBefore, $product->fresh()->stock);
+
+        // Cancelling again must not restore the stock a second time.
+        $this->actingAs($admin)
+            ->patch(route('admin.orders.update-status', $order), ['status' => Order::STATUS_CANCELLED])
+            ->assertRedirect();
+
+        $this->assertSame($stockBefore, $product->fresh()->stock);
+    }
+
+    public function test_reopening_a_cancelled_order_reserves_stock_again(): void
+    {
+        $admin = User::where('email', 'admin@shop.test')->firstOrFail();
+        $customer = User::where('email', 'customer@shop.test')->firstOrFail();
+        $product = Product::active()->firstOrFail();
+        $stockBefore = $product->stock;
+
+        $order = $this->createOrderFor($customer, $product, 2);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.orders.update-status', $order), ['status' => Order::STATUS_CANCELLED]);
+
+        $this->assertSame($stockBefore, $product->fresh()->stock);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.orders.update-status', $order), ['status' => Order::STATUS_PROCESSING])
+            ->assertRedirect();
+
+        $this->assertSame(Order::STATUS_PROCESSING, $order->fresh()->status);
+        $this->assertSame($stockBefore - 2, $product->fresh()->stock);
+    }
+
+    public function test_cancelled_order_cannot_be_reopened_when_stock_is_gone(): void
+    {
+        $admin = User::where('email', 'admin@shop.test')->firstOrFail();
+        $customer = User::where('email', 'customer@shop.test')->firstOrFail();
+        $product = Product::active()->firstOrFail();
+
+        $order = $this->createOrderFor($customer, $product, 2);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.orders.update-status', $order), ['status' => Order::STATUS_CANCELLED]);
+
+        // Someone else buys the remaining units before the order is re-opened.
+        $product->update(['stock' => 1]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.orders.update-status', $order), ['status' => Order::STATUS_PENDING])
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame(Order::STATUS_CANCELLED, $order->fresh()->status);
+        $this->assertSame(1, $product->fresh()->stock);
+    }
+
+    /**
+     * Create a placed order and take its items out of stock, like checkout does.
+     */
+    private function createOrderFor(User $user, Product $product, int $quantity): Order
+    {
+        $product->decrement('stock', $quantity);
+
+        $order = Order::create([
+            'user_id' => $user->id,
+            'customer_name' => $user->name,
+            'email' => $user->email,
+            'phone' => '0123456789',
+            'address' => '12 Test Street',
+            'total' => (float) $product->price * $quantity,
+            'status' => Order::STATUS_PENDING,
+        ]);
+
+        $order->items()->create([
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'unit_price' => $product->price,
+            'quantity' => $quantity,
+            'line_total' => (float) $product->price * $quantity,
+        ]);
+
+        return $order;
+    }
 }

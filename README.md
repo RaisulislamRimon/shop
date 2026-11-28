@@ -4,7 +4,7 @@ A beginner-friendly shop with the core features you need:
 
 - Product catalogue with categories, search and pagination
 - Session based shopping cart (add, update, remove, clear)
-- Checkout with cash-on-delivery orders and automatic stock updates
+- Checkout with cash-on-delivery orders, automatic stock updates, and restocking when an order is cancelled
 - Customer accounts (register, log in, order history)
 - Admin panel (dashboard, product CRUD with image upload, categories, order status)
 - Plain CSS — no `npm` build step required

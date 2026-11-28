@@ -1,0 +1,176 @@
+# Shop — a small e-commerce app built with Laravel
+
+A beginner-friendly shop with the core features you need:
+
+- Product catalogue with categories, search and pagination
+- Session based shopping cart (add, update, remove, clear)
+- Checkout with cash-on-delivery orders and automatic stock updates
+- Customer accounts (register, log in, order history)
+- Admin panel (dashboard, product CRUD with image upload, categories, order status)
+- Plain CSS — no `npm` build step required
+
+---
+
+## 1. Install the pieces you need
+
+You chose **Laragon**, which bundles PHP, Composer, MySQL and Node in one Windows installer.
+
+1. Download Laragon **Full** from <https://laragon.org/download/> and install it (default options are fine).
+2. Open Laragon and click **Start All**.
+3. Click **Terminal** in Laragon. Use this terminal for the commands below — it already knows where PHP and Composer are.
+
+Check that it works:
+
+```sh
+php -v
+composer -V
+```
+
+You need **PHP 8.3 or newer**.
+
+> This project uses **SQLite**, so you do not need MySQL or a database server. The database is the single file `database/database.sqlite`.
+
+---
+
+## 2. Install the project
+
+Run these commands from the project folder (`F:\opencode\shop`):
+
+```sh
+composer install
+php artisan migrate --seed
+php artisan storage:link
+```
+
+What they do:
+
+| Command | Purpose |
+| --- | --- |
+| `composer install` | Downloads Laravel and the libraries listed in `composer.json`. |
+| `php artisan migrate --seed` | Creates the database tables and adds demo categories, products and users. |
+| `php artisan storage:link` | Makes uploaded product images visible under `public/storage`. |
+
+The `.env` file and application key are already set up for you. If you ever delete `.env`, recreate it with:
+
+```sh
+copy .env.example .env
+php artisan key:generate
+```
+
+---
+
+## 3. Run the shop
+
+```sh
+php artisan serve
+```
+
+Open <http://localhost:8000>.
+
+### Demo accounts
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@shop.test` | `password` |
+| Customer | `customer@shop.test` | `password` |
+
+- Admin panel: <http://localhost:8000/admin>
+- Storefront: <http://localhost:8000>
+
+Try the full flow: add a product to the cart → check out → open **My orders** → log in as the admin and change the order status.
+
+---
+
+## 4. How the code is organised
+
+```
+app/
+  Http/Controllers/
+    Shop/            storefront: home, products, cart, checkout
+    Auth/            register, login, logout
+    Account/         customer order history
+    Admin/           dashboard, products, categories, orders
+  Http/Middleware/
+    EnsureUserIsAdmin.php   protects /admin routes
+  Models/            Category, Product, Order, OrderItem, User
+  Services/Cart.php  session based cart logic
+database/
+  migrations/        table definitions
+  seeders/           demo data
+resources/views/
+  layouts/           main and admin layouts
+  shop/              storefront pages
+  auth/              login and register pages
+  account/           customer order pages
+  admin/             admin pages
+  partials/          reusable pieces (product card, pagination, status badge)
+public/css/app.css   the whole stylesheet
+routes/web.php       every URL of the app
+```
+
+### How a request flows
+
+`routes/web.php` → controller → model/database → Blade view.
+
+For example, `GET /products` runs `Shop\ProductController@index`, which loads products and returns `resources/views/shop/products/index.blade.php`.
+
+### How the cart works
+
+The cart lives in the session as `[product_id => quantity]`. `App\Services\Cart` turns that into products and totals. Nothing is saved to the database until the customer places an order. At checkout the stock is checked again inside a database transaction, then `orders` and `order_items` rows are created.
+
+---
+
+## 5. Common tasks
+
+**Change the currency symbol** — edit `config/shop.php`.
+
+**Upload product images** — Admin → Products → New/Edit product. Files are stored in `storage/app/public/products`; `php artisan storage:link` must have been run once.
+
+**Reset the database** (deletes all data and re-seeds):
+
+```sh
+php artisan migrate:fresh --seed
+```
+
+**Make another user an admin** — open `php artisan tinker` and run:
+
+```php
+\App\Models\User::where('email', 'you@example.com')->first()->forceFill(['is_admin' => true])->save();
+```
+
+---
+
+## 6. Tests
+
+The core flows are covered by feature tests: catalogue and search, cart, checkout, stock checks,
+authentication, order ownership, and the admin area.
+
+```sh
+php artisan test
+```
+
+## 7. Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| `php` is not recognised | Use the Laragon **Terminal**, or reboot after installing Laragon. |
+| `could not find driver` (SQLite) | In Laragon, PHP → `php.ini`, make sure `extension=pdo_sqlite` and `extension=sqlite3` are not commented out. Restart Laragon. |
+| Images do not show | Run `php artisan storage:link`. |
+| Changes do not appear | `php artisan optimize:clear`. |
+| 403 in `/admin` | The logged-in user is not an admin. Use `admin@shop.test`. |
+| Blank page | Check `storage/logs/laravel.log` and set `APP_DEBUG=true` in `.env`. |
+
+---
+
+## 8. Where to go next
+
+Once the core feels solid, add features one at a time:
+
+1. **Real payments** — Stripe Checkout or PayPal (never store card numbers yourself).
+2. **Order confirmation emails** — Laravel notifications + Mailpit (bundled with Laragon).
+3. **Product variants** (size/colour) and multiple images.
+4. **Coupons and shipping fees.**
+5. **Automated tests** with Pest/PHPUnit for the cart and checkout.
+6. **Deployment** — a small VPS with Forge/Ploi, or a Laravel-friendly host.
+
+Keep `APP_DEBUG=false` and use a strong `APP_KEY` in production.

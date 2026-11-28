@@ -76,14 +76,8 @@
                     <span>Items</span>
                     <span>{{ $items->sum('quantity') }}</span>
                 </div>
-                <div class="summary-row">
-                    <span>Shipping</span>
-                    <span>Free</span>
-                </div>
-                <div class="summary-row summary-total">
-                    <span>Total</span>
-                    <span>{{ config('shop.currency') }}{{ number_format($total, 2) }}</span>
-                </div>
+
+                @include('partials.totals', ['summary' => $summary])
 
                 <a class="button button-primary button-block" href="{{ route('checkout.create') }}">Proceed to checkout</a>
 

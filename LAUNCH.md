@@ -24,7 +24,7 @@ The current app is a solid MVP, not a finished commercial store. Before a real l
 | Payments | Only cash on delivery | Most customers expect card/wallet payment. Add Stripe, PayPal, or a local gateway (bKash, SSLCommerz, Razorpay...) with webhooks and refunds. |
 | Emails | Nothing is sent | Customer needs an order confirmation, admin needs a new-order alert, customer needs a "shipped" email. Queue them. |
 | Accounts | No password reset, no email verification | Customers who forget a password are lost forever. |
-| Money rules | No shipping fee, tax, or invoice | The order total must match what the customer actually pays. |
+| Money rules | Defaults are zero; the client's real policy is not configured | The order total must match what the customer actually pays. Set `SHOP_SHIPPING_*` and `SHOP_TAX_*`, then verify the invoice. |
 | Production env | `APP_ENV=local`, `APP_DEBUG=true`, SQLite, HTTP URL | Leaks debug data and is not a real deployment. |
 | Security | No HTTPS enforcement, no login/register limits (now added), no security headers | Account takeover and data exposure risks. |
 | Backups | None | One bad deploy and the shop's data is gone. |
@@ -110,9 +110,9 @@ Pick these in order of what the customer actually asks for:
 
 1. **Product images (multiple)** and image resizing/compression.
 2. **Variants** — size, colour, weight; each with its own stock and price.
-3. **Shipping zones and fees** — flat rate, free over a threshold, city-based.
+3. **Shipping zones** — different flat rates or free-shipping thresholds per city or country (the current rules are global).
 4. **Coupons / discounts.**
-5. **Order emails and PDF invoices.**
+5. **Order emails** — confirmation, admin alert and shipped notifications.
 6. **Reviews and ratings** (moderated).
 7. **Wishlist.**
 8. **Better catalogue** — sort by price/newest, price range filter, "related products" (already there).
@@ -132,7 +132,7 @@ Do not build all of these speculatively. Sell them as add-ons or include them in
 | Package | Contents | Notes |
 | --- | --- | --- |
 | **Starter** | Catalogue, cart, COD checkout, accounts, admin, deployment | What you have now, finished and cleaned. |
-| **Standard** | Starter + payment gateway + emails + shipping/tax + invoices | The realistic "online store" offer. |
+| **Standard** | Starter + payment gateway + order emails | The realistic "online store" offer. Shipping/tax, order numbers and PDF invoices are already included. |
 | **Care plan** | Hosting, backups, updates, small content changes, uptime monitoring | Monthly recurring revenue. |
 
 ### Price formula
@@ -203,7 +203,8 @@ The second path is usually worth the extra 1–2 weeks.
 - [ ] Payment gateway live keys + webhook secret configured and tested
 - [ ] Order confirmation, admin alert and shipped emails tested
 - [ ] Legal pages published (terms, privacy, returns, contact)
-- [ ] Shipping/tax rules match the client's real policy
+- [ ] Shipping/tax rules and invoice company details match the client's real policy
+- [ ] A real order and its PDF invoice checked end to end
 - [ ] Backups scheduled and a restore tested
 - [ ] Queue worker and scheduler running
 - [ ] Uptime and error monitoring active

@@ -106,7 +106,7 @@ class ShopTest extends TestCase
 
         $this->assertSame($stockBefore - 2, $product->fresh()->stock);
 
-        $this->get(route('checkout.success', $order))->assertOk()->assertSee('Thank you for your order');
+        $this->get(route('checkout.success', $order))->assertOk()->assertSee('Thank you for your order')->assertSee($order->order_number);
         $this->get(route('cart.index'))->assertSee('Your cart is empty');
     }
 
@@ -236,7 +236,7 @@ class ShopTest extends TestCase
             'status' => Order::STATUS_PENDING,
         ]);
 
-        $this->get(route('admin.orders.index'))->assertOk()->assertSee('#'.$order->id);
+        $this->get(route('admin.orders.index'))->assertOk()->assertSee($order->order_number);
         $this->get(route('admin.orders.show', $order))->assertOk()->assertSee('Demo Customer');
 
         $this->patch(route('admin.orders.update-status', $order), ['status' => Order::STATUS_SHIPPED])
@@ -337,6 +337,158 @@ class ShopTest extends TestCase
         $this->assertSame(1, $product->fresh()->stock);
     }
 
+    public function test_cart_page_shows_the_shipping_and_tax_breakdown(): void
+    {
+        config([
+            'shop.shipping.flat_rate' => 7.50,
+            'shop.shipping.free_over' => null,
+            'shop.tax.rate' => 10,
+            'shop.tax.included' => false,
+            'shop.tax.apply_to_shipping' => true,
+        ]);
+
+        $product = Product::active()->firstOrFail();
+        $product->update(['price' => 20]);
+
+        $this->post(route('cart.add', $product), ['quantity' => 2]);
+
+        $this->get(route('cart.index'))
+            ->assertOk()
+            ->assertSee('Subtotal')
+            ->assertSee('7.50')
+            ->assertSee('4.75')
+            ->assertSee('52.25');
+    }
+
+    public function test_order_totals_include_flat_shipping_and_tax(): void
+    {
+        config([
+            'shop.shipping.flat_rate' => 7.50,
+            'shop.shipping.free_over' => null,
+            'shop.tax.rate' => 10,
+            'shop.tax.included' => false,
+            'shop.tax.apply_to_shipping' => true,
+        ]);
+
+        $customer = User::where('email', 'customer@shop.test')->firstOrFail();
+        $product = Product::active()->firstOrFail();
+        $product->update(['price' => 20]);
+
+        $order = $this->checkoutWith($customer, $product, 2);
+
+        $this->assertSame('40.00', $order->subtotal);
+        $this->assertSame('7.50', $order->shipping_total);
+        $this->assertSame('4.75', $order->tax_total);
+        $this->assertSame('10.00', $order->tax_rate);
+        $this->assertSame('52.25', $order->total);
+    }
+
+    public function test_shipping_becomes_free_over_the_configured_threshold(): void
+    {
+        config([
+            'shop.shipping.flat_rate' => 7.50,
+            'shop.shipping.free_over' => 50,
+            'shop.tax.rate' => 0,
+        ]);
+
+        $customer = User::where('email', 'customer@shop.test')->firstOrFail();
+        $product = Product::active()->firstOrFail();
+        $product->update(['price' => 30]);
+
+        $order = $this->checkoutWith($customer, $product, 2);
+
+        $this->assertSame('60.00', $order->subtotal);
+        $this->assertSame('0.00', $order->shipping_total);
+        $this->assertSame('0.00', $order->tax_total);
+        $this->assertSame('60.00', $order->total);
+    }
+
+    public function test_tax_is_only_reported_when_prices_include_it(): void
+    {
+        config([
+            'shop.shipping.flat_rate' => 10,
+            'shop.shipping.free_over' => null,
+            'shop.tax.rate' => 20,
+            'shop.tax.included' => true,
+            'shop.tax.apply_to_shipping' => false,
+        ]);
+
+        $customer = User::where('email', 'customer@shop.test')->firstOrFail();
+        $product = Product::active()->firstOrFail();
+        $product->update(['price' => 60]);
+
+        $order = $this->checkoutWith($customer, $product, 1);
+
+        $this->assertSame('60.00', $order->subtotal);
+        $this->assertSame('10.00', $order->shipping_total);
+        $this->assertSame('10.00', $order->tax_total);
+        $this->assertSame('70.00', $order->total);
+    }
+
+    public function test_every_order_gets_a_unique_readable_order_number(): void
+    {
+        $customer = User::where('email', 'customer@shop.test')->firstOrFail();
+        $product = Product::active()->firstOrFail();
+
+        $first = $this->createOrderFor($customer, $product, 1);
+        $second = $this->createOrderFor($customer, $product, 1);
+
+        $this->assertMatchesRegularExpression('/^SHP-\d{8}-[A-Z0-9]{6}$/', $first->order_number);
+        $this->assertMatchesRegularExpression('/^SHP-\d{8}-[A-Z0-9]{6}$/', $second->order_number);
+        $this->assertNotSame($first->order_number, $second->order_number);
+    }
+
+    public function test_the_order_invoice_can_be_downloaded_as_a_pdf(): void
+    {
+        $customer = User::where('email', 'customer@shop.test')->firstOrFail();
+        $admin = User::where('email', 'admin@shop.test')->firstOrFail();
+        $product = Product::active()->firstOrFail();
+
+        $order = $this->createOrderFor($customer, $product, 1);
+
+        $this->actingAs($customer)
+            ->get(route('orders.invoice', $order))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertDownload('invoice-'.$order->order_number.'.pdf');
+
+        $this->actingAs($admin)
+            ->get(route('orders.invoice', $order))
+            ->assertOk();
+    }
+
+    public function test_customers_cannot_download_another_customers_invoice(): void
+    {
+        $customer = User::where('email', 'customer@shop.test')->firstOrFail();
+        $otherCustomer = User::factory()->create();
+        $product = Product::active()->firstOrFail();
+
+        $order = $this->createOrderFor($customer, $product, 1);
+
+        $this->actingAs($otherCustomer)
+            ->get(route('orders.invoice', $order))
+            ->assertForbidden();
+    }
+
+    /**
+     * Place an order through the real checkout flow.
+     */
+    private function checkoutWith(User $user, Product $product, int $quantity): Order
+    {
+        $this->actingAs($user);
+        $this->post(route('cart.add', $product), ['quantity' => $quantity]);
+
+        $this->post(route('checkout.store'), [
+            'customer_name' => $user->name,
+            'email' => $user->email,
+            'phone' => '0123456789',
+            'address' => '12 Test Street',
+            'city' => 'Dhaka',
+        ]);
+
+        return Order::query()->latest('id')->firstOrFail();
+    }
+
     /**
      * Create a placed order and take its items out of stock, like checkout does.
      */
@@ -350,6 +502,7 @@ class ShopTest extends TestCase
             'email' => $user->email,
             'phone' => '0123456789',
             'address' => '12 Test Street',
+            'subtotal' => (float) $product->price * $quantity,
             'total' => (float) $product->price * $quantity,
             'status' => Order::STATUS_PENDING,
         ]);

@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\Cart;
+use App\Services\OrderCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
-    public function create(Cart $cart)
+    public function create(Cart $cart, OrderCalculator $calculator)
     {
         if ($cart->isEmpty()) {
             return redirect()->route('cart.index')->with('status', 'Your cart is empty.');
@@ -20,11 +21,11 @@ class CheckoutController extends Controller
 
         return view('shop.checkout.create', [
             'items' => $cart->contents(),
-            'total' => $cart->total(),
+            'summary' => $calculator->summarize($cart->subtotal()),
         ]);
     }
 
-    public function store(Request $request, Cart $cart)
+    public function store(Request $request, Cart $cart, OrderCalculator $calculator)
     {
         $items = $cart->contents();
 
@@ -41,8 +42,8 @@ class CheckoutController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $order = DB::transaction(function () use ($items, $data, $request) {
-            $total = 0;
+        $order = DB::transaction(function () use ($items, $data, $request, $calculator) {
+            $subtotal = 0;
             $lines = [];
 
             foreach ($items as $item) {
@@ -64,7 +65,7 @@ class CheckoutController extends Controller
                 }
 
                 $lineTotal = (float) $product->price * $item['quantity'];
-                $total += $lineTotal;
+                $subtotal += $lineTotal;
 
                 $lines[] = [
                     'product_id' => $product->id,
@@ -77,6 +78,8 @@ class CheckoutController extends Controller
                 $product->decrement('stock', $item['quantity']);
             }
 
+            $summary = $calculator->summarize($subtotal);
+
             $order = Order::create([
                 'user_id' => $request->user()->id,
                 'customer_name' => $data['customer_name'],
@@ -85,7 +88,11 @@ class CheckoutController extends Controller
                 'address' => $data['address'],
                 'city' => $data['city'] ?? null,
                 'notes' => $data['notes'] ?? null,
-                'total' => round($total, 2),
+                'subtotal' => $summary['subtotal'],
+                'shipping_total' => $summary['shipping'],
+                'tax_total' => $summary['tax'],
+                'tax_rate' => $summary['tax_rate'],
+                'total' => $summary['total'],
                 'status' => Order::STATUS_PENDING,
             ]);
 

@@ -6,7 +6,7 @@
     <div class="page-head">
         <h1>Thank you for your order!</h1>
         <p class="muted">
-            Order #{{ $order->id }} was placed on {{ $order->created_at->format('d M Y, H:i') }}.
+            Order {{ $order->displayNumber() }} was placed on {{ $order->created_at->format('d M Y, H:i') }}.
             We will contact you on {{ $order->phone }} to confirm delivery.
         </p>
     </div>
@@ -53,7 +53,7 @@
 
             <div class="summary-row">
                 <span>Order number</span>
-                <span>#{{ $order->id }}</span>
+                <span>{{ $order->displayNumber() }}</span>
             </div>
             <div class="summary-row">
                 <span>Status</span>
@@ -63,12 +63,11 @@
                 <span>Payment</span>
                 <span>Cash on delivery</span>
             </div>
-            <div class="summary-row summary-total">
-                <span>Total</span>
-                <span>{{ config('shop.currency') }}{{ number_format((float) $order->total, 2) }}</span>
-            </div>
+
+            @include('partials.totals', ['summary' => $order->summary()])
 
             <a class="button button-primary button-block" href="{{ route('account.orders.show', $order) }}">View order</a>
+            <a class="button button-block mt-1" href="{{ route('orders.invoice', $order) }}">Download invoice</a>
             <a class="button button-block mt-1" href="{{ route('products.index') }}">Continue shopping</a>
         </aside>
     </div>

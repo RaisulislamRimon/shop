@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Shop\CartController;
 use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\HomeController;
+use App\Http\Controllers\Shop\InvoiceController;
 use App\Http\Controllers\Shop\ProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -60,6 +61,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/orders', [AccountOrderController::class, 'index'])->name('account.orders.index');
     Route::get('/orders/{order}', [AccountOrderController::class, 'show'])->name('account.orders.show');
+    Route::get('/orders/{order}/invoice', [InvoiceController::class, 'download'])->name('orders.invoice');
 });
 
 /*

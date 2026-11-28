@@ -4,9 +4,10 @@ A beginner-friendly shop with the core features you need:
 
 - Product catalogue with categories, search and pagination
 - Session based shopping cart (add, update, remove, clear)
-- Checkout with cash-on-delivery orders, automatic stock updates, and restocking when an order is cancelled
-- Customer accounts (register, log in, order history)
-- Admin panel (dashboard, product CRUD with image upload, categories, order status)
+- Checkout with cash-on-delivery orders, configurable shipping and tax, automatic stock updates, and restocking when an order is cancelled
+- Human-readable order numbers (for example `SHP-20261128-A1B2C3`) and downloadable PDF invoices
+- Customer accounts (register, log in, order history, invoices)
+- Admin panel (dashboard, product CRUD with image upload, categories, order status, invoices)
 - Plain CSS — no `npm` build step required
 
 ---
@@ -94,6 +95,7 @@ app/
     EnsureUserIsAdmin.php   protects /admin routes
   Models/            Category, Product, Order, OrderItem, User
   Services/Cart.php  session based cart logic
+  Services/OrderCalculator.php  shipping and tax rules
 database/
   migrations/        table definitions
   seeders/           demo data
@@ -103,7 +105,8 @@ resources/views/
   auth/              login and register pages
   account/           customer order pages
   admin/             admin pages
-  partials/          reusable pieces (product card, pagination, status badge)
+  invoices/          PDF invoice template
+  partials/          reusable pieces (product card, pagination, status badge, totals)
 public/css/app.css   the whole stylesheet
 routes/web.php       every URL of the app
 ```
@@ -116,13 +119,31 @@ For example, `GET /products` runs `Shop\ProductController@index`, which loads pr
 
 ### How the cart works
 
-The cart lives in the session as `[product_id => quantity]`. `App\Services\Cart` turns that into products and totals. Nothing is saved to the database until the customer places an order. At checkout the stock is checked again inside a database transaction, then `orders` and `order_items` rows are created.
+The cart lives in the session as `[product_id => quantity]`. `App\Services\Cart` turns that into products and a subtotal. `App\Services\OrderCalculator` applies the shipping and tax rules from `config/shop.php`. Nothing is saved to the database until the customer places an order. At checkout the stock is checked again inside a database transaction, then `orders` and `order_items` rows are created with the order number and the full totals breakdown. Customers can download the invoice as a PDF from the order page.
 
 ---
 
 ## 5. Common tasks
 
-**Change the currency symbol** — edit `config/shop.php`.
+**Change the currency symbol** — edit `SHOP_CURRENCY` in `.env` (or `config/shop.php`).
+
+**Configure shipping and tax** — set these in `.env`, then run `php artisan config:clear`:
+
+```dotenv
+SHOP_SHIPPING_FLAT_RATE=5
+SHOP_SHIPPING_FREE_OVER=50      # optional: free shipping from this subtotal
+SHOP_TAX_RATE=15                # percentage
+SHOP_TAX_INCLUDED=false         # true when your product prices already include tax
+SHOP_TAX_APPLY_TO_SHIPPING=false
+```
+
+The same rules are used on the cart, checkout, stored order and invoice.
+
+**Change the company details on invoices** — set `SHOP_COMPANY_NAME`, `SHOP_COMPANY_ADDRESS`,
+`SHOP_COMPANY_PHONE`, `SHOP_COMPANY_EMAIL` and `SHOP_COMPANY_TAX_ID` in `.env`.
+
+**Use MySQL instead of SQLite** — set `DB_CONNECTION=mysql` and the `DB_*` values in `.env`, then run
+`php artisan migrate --seed`.
 
 **Upload product images** — Admin → Products → New/Edit product. Files are stored in `storage/app/public/products`; `php artisan storage:link` must have been run once.
 
@@ -143,7 +164,8 @@ php artisan migrate:fresh --seed
 ## 6. Tests
 
 The core flows are covered by feature tests: catalogue and search, cart, checkout, stock checks,
-authentication, order ownership, and the admin area.
+shipping and tax rules, order numbers, PDF invoices (including access control), authentication,
+order ownership, and the admin area.
 
 ```sh
 php artisan test
@@ -169,8 +191,8 @@ Once the core feels solid, add features one at a time:
 1. **Real payments** — Stripe Checkout or PayPal (never store card numbers yourself).
 2. **Order confirmation emails** — Laravel notifications + Mailpit (bundled with Laragon).
 3. **Product variants** (size/colour) and multiple images.
-4. **Coupons and shipping fees.**
-5. **Automated tests** with Pest/PHPUnit for the cart and checkout.
+4. **Coupons and discounts.**
+5. **Shipping zones** — different fees per city or country.
 6. **Deployment** — a small VPS with Forge/Ploi, or a Laravel-friendly host.
 
 Keep `APP_DEBUG=false` and use a strong `APP_KEY` in production.

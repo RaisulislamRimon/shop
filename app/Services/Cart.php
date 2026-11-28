@@ -93,7 +93,7 @@ class Cart
         return (int) array_sum(session()->get(self::KEY, []));
     }
 
-    public function total(): float
+    public function subtotal(): float
     {
         return (float) $this->contents()->sum('line_total');
     }

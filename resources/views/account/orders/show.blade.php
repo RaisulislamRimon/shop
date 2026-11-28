@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Order #'.$order->id)
+@section('title', 'Order '.$order->displayNumber())
 
 @section('content')
     <div class="page-head">
         <div class="row-between">
             <div>
-                <h1>Order #{{ $order->id }}</h1>
+                <h1>Order {{ $order->displayNumber() }}</h1>
                 <p class="muted">Placed on {{ $order->created_at->format('d M Y, H:i') }}</p>
             </div>
             @include('partials.status-badge', ['status' => $order->status])
@@ -52,12 +52,10 @@
                 <p class="muted">{{ $order->notes }}</p>
             @endif
 
-            <div class="summary-row summary-total">
-                <span>Total</span>
-                <span>{{ config('shop.currency') }}{{ number_format((float) $order->total, 2) }}</span>
-            </div>
+            @include('partials.totals', ['summary' => $order->summary()])
 
-            <a class="button button-block mt-2" href="{{ route('account.orders.index') }}">Back to my orders</a>
+            <a class="button button-block mt-2" href="{{ route('orders.invoice', $order) }}">Download invoice</a>
+            <a class="button button-block mt-1" href="{{ route('account.orders.index') }}">Back to my orders</a>
         </aside>
     </div>
 @endsection

@@ -5,15 +5,16 @@ namespace App\Http\Controllers\Shop;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Services\Cart;
+use App\Services\OrderCalculator;
 use Illuminate\Http\Request;
 
 class CartController extends Controller
 {
-    public function index(Cart $cart)
+    public function index(Cart $cart, OrderCalculator $calculator)
     {
         return view('shop.cart.index', [
             'items' => $cart->contents(),
-            'total' => $cart->total(),
+            'summary' => $calculator->summarize($cart->subtotal()),
         ]);
     }
 

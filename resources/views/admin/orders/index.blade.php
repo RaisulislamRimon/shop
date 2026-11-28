@@ -40,7 +40,7 @@
                 <tbody>
                     @foreach ($orders as $order)
                         <tr>
-                            <td><strong>#{{ $order->id }}</strong></td>
+                            <td><strong>{{ $order->displayNumber() }}</strong></td>
                             <td>
                                 {{ $order->customer_name }}
                                 <div class="muted small">{{ $order->email }}</div>

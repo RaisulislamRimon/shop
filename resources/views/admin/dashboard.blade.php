@@ -52,7 +52,7 @@
                     <tbody>
                         @foreach ($recentOrders as $order)
                             <tr>
-                                <td><strong>#{{ $order->id }}</strong></td>
+                                <td><strong>{{ $order->displayNumber() }}</strong></td>
                                 <td>{{ $order->customer_name }}</td>
                                 <td>{{ $order->items_count }}</td>
                                 <td>{{ config('shop.currency') }}{{ number_format((float) $order->total, 2) }}</td>

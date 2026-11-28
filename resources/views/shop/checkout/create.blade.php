@@ -66,15 +66,7 @@
                 </div>
             @endforeach
 
-            <div class="summary-row">
-                <span>Shipping</span>
-                <span>Free</span>
-            </div>
-
-            <div class="summary-row summary-total">
-                <span>Total</span>
-                <span>{{ config('shop.currency') }}{{ number_format($total, 2) }}</span>
-            </div>
+            @include('partials.totals', ['summary' => $summary])
         </aside>
     </div>
 @endsection

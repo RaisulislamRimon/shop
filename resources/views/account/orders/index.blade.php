@@ -30,7 +30,7 @@
                 <tbody>
                     @foreach ($orders as $order)
                         <tr>
-                            <td><strong>#{{ $order->id }}</strong></td>
+                            <td><strong>{{ $order->displayNumber() }}</strong></td>
                             <td>{{ $order->created_at->format('d M Y') }}</td>
                             <td>{{ $order->items_count }}</td>
                             <td>{{ config('shop.currency') }}{{ number_format((float) $order->total, 2) }}</td>

@@ -110,8 +110,16 @@ Do not change `APP_KEY_SEED` later. Changing it logs everyone out and invalidate
 
 ### If SnapDeploy cannot detect the port
 
-The `Dockerfile` exposes port `80`, and SnapDeploy passes `PORT=80` to the app. If the health check
-fails, open **Container Settings → Port** and set it to `80`, then redeploy.
+SnapDeploy may label the app **NODEJS** and warn about a port mismatch. That is because the
+repository still contains a `package.json` for Vite, even though this shop uses plain CSS and does
+not need a Node build. SnapDeploy uses the `Dockerfile` when one exists, so the warning is harmless:
+the entrypoint reads `PORT`, and Apache listens on whatever port SnapDeploy passes.
+
+- **Leave the port at `3000`** and deploy, or set it to `80` to match the Dockerfile. Both work.
+- Do **not** change `EXPOSE 80` in the Dockerfile.
+- In the build log, confirm you see Docker steps such as `apt-get update`,
+  `docker-php-ext-install` and `composer install`. If you only see `npm install` or
+  `npm run build`, SnapDeploy built it as Node by mistake; stop and ask for the fix.
 
 ---
 

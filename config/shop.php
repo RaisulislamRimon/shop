@@ -65,4 +65,20 @@ return [
         'apply_to_shipping' => (bool) env('SHOP_TAX_APPLY_TO_SHIPPING', false),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Legal pages
+    |--------------------------------------------------------------------------
+    |
+    | "updated" is shown at the top of the terms, privacy and returns pages.
+    | Update it whenever you change the wording. "returns_days" is the number
+    | of days customers have to return an item after delivery.
+    |
+    */
+
+    'legal' => [
+        'updated' => env('SHOP_LEGAL_UPDATED', '28 November 2026'),
+        'returns_days' => (int) env('SHOP_RETURNS_DAYS', 14),
+    ],
+
 ];

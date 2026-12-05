@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\OrderNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -35,13 +36,19 @@ class OrderController extends Controller
         return view('admin.orders.show', compact('order'));
     }
 
-    public function updateStatus(Request $request, Order $order)
+    public function updateStatus(Request $request, Order $order, OrderNotifier $notifier)
     {
         $data = $request->validate([
             'status' => ['required', Rule::in(array_keys(Order::STATUSES))],
         ]);
 
+        $previousStatus = $order->status;
+
         $this->applyStatusChange($order, $data['status']);
+
+        if ($order->status !== $previousStatus) {
+            $notifier->statusChanged($order, $previousStatus);
+        }
 
         return back()->with('status', 'Order status updated to '.$order->statusLabel().'.');
     }

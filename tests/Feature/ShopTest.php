@@ -2,6 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Mail\AdminNewOrder;
+use App\Mail\ContactMessage;
+use App\Mail\OrderConfirmation;
+use App\Mail\OrderStatusUpdated;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
@@ -11,6 +15,7 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -25,6 +30,8 @@ class ShopTest extends TestCase
         parent::setUp();
 
         $this->seed();
+
+        Mail::fake();
     }
 
     public function test_storefront_pages_load(): void
@@ -560,6 +567,114 @@ class ShopTest extends TestCase
         $this->actingAs($otherCustomer)
             ->get(route('orders.invoice', $order))
             ->assertForbidden();
+    }
+
+    public function test_legal_pages_and_contact_page_load(): void
+    {
+        $this->get(route('legal.terms'))
+            ->assertOk()
+            ->assertSee('Terms of Service');
+
+        $this->get(route('legal.privacy'))
+            ->assertOk()
+            ->assertSee('Privacy Policy');
+
+        $this->get(route('legal.returns'))
+            ->assertOk()
+            ->assertSee('Returns & Refunds');
+
+        $this->get(route('contact.show'))
+            ->assertOk()
+            ->assertSee('Contact us');
+    }
+
+    public function test_contact_form_sends_a_message_to_the_store(): void
+    {
+        Mail::fake();
+
+        config(['shop.company.email' => 'store@example.com']);
+
+        $this->post(route('contact.send'), [
+            'name' => 'Jane Customer',
+            'email' => 'jane@example.com',
+            'subject' => 'Order question',
+            'message' => 'Where is my order?',
+        ])
+            ->assertRedirect(route('contact.show'))
+            ->assertSessionHas('status');
+
+        Mail::assertSent(ContactMessage::class, function (ContactMessage $mail) {
+            return $mail->hasTo('store@example.com')
+                && $mail->senderEmail === 'jane@example.com'
+                && $mail->subjectLine === 'Order question'
+                && str_contains($mail->render(), 'Where is my order?');
+        });
+    }
+
+    public function test_contact_form_is_validated_and_ignores_bots(): void
+    {
+        Mail::fake();
+
+        $this->post(route('contact.send'), [])
+            ->assertSessionHasErrors(['name', 'email', 'subject', 'message']);
+
+        $this->post(route('contact.send'), [
+            'name' => 'Spam Bot',
+            'email' => 'bot@example.com',
+            'subject' => 'Buy now',
+            'message' => 'Cheap links',
+            'website' => 'https://spam.example.com',
+        ])->assertRedirect(route('contact.show'));
+
+        Mail::assertNothingSent();
+    }
+
+    public function test_placing_an_order_emails_the_customer_and_the_store(): void
+    {
+        config(['shop.company.email' => 'store@example.com']);
+
+        $customer = User::where('email', 'customer@shop.test')->firstOrFail();
+        $product = Product::active()->firstOrFail();
+
+        $order = $this->checkoutWith($customer, $product, 1);
+
+        Mail::assertSent(OrderConfirmation::class, function (OrderConfirmation $mail) use ($order) {
+            $attachments = $mail->attachments();
+
+            return $mail->hasTo($order->email)
+                && $mail->order->is($order)
+                && count($attachments) === 1
+                && $attachments[0]->as === 'invoice-'.$order->order_number.'.pdf'
+                && str_contains($mail->render(), $order->order_number);
+        });
+
+        Mail::assertSent(AdminNewOrder::class, function (AdminNewOrder $mail) use ($order) {
+            return $mail->hasTo('store@example.com')
+                && $mail->order->is($order)
+                && str_contains($mail->render(), $order->order_number);
+        });
+    }
+
+    public function test_customer_is_emailed_when_the_order_status_changes(): void
+    {
+        $admin = User::where('email', 'admin@shop.test')->firstOrFail();
+        $customer = User::where('email', 'customer@shop.test')->firstOrFail();
+        $product = Product::active()->firstOrFail();
+
+        $order = $this->createOrderFor($customer, $product, 1);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.orders.update-status', $order), ['status' => Order::STATUS_SHIPPED])
+            ->assertRedirect();
+
+        Mail::assertSent(OrderStatusUpdated::class, function (OrderStatusUpdated $mail) use ($order, $customer) {
+            return $mail->hasTo($customer->email)
+                && $mail->order->is($order)
+                && $mail->order->status === Order::STATUS_SHIPPED
+                && str_contains($mail->render(), 'on its way');
+        });
+
+        Mail::assertSentCount(1);
     }
 
     /**

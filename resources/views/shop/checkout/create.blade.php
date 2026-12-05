@@ -49,6 +49,11 @@
             </div>
 
             <p class="hint">Payment method: cash on delivery.</p>
+            <p class="hint">
+                By placing this order you agree to our
+                <a href="{{ route('legal.terms') }}">terms</a> and
+                <a href="{{ route('legal.returns') }}">returns policy</a>.
+            </p>
 
             <div class="form-actions">
                 <button type="submit" class="button button-primary">Place order</button>

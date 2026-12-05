@@ -13,7 +13,7 @@ The current app is a solid MVP, not a finished commercial store. Before a real l
 - Create the real admin account with a strong password.
 - Never copy the development `.env` to the server. Generate a fresh `APP_KEY` there.
 - Do not expose `APP_DEBUG=true`, stack traces, or `storage/logs` to the public.
-- Do not sell it as "complete e-commerce" until payments and order emails work.
+- Do not sell it as "complete e-commerce" until payments work.
 
 ---
 
@@ -22,12 +22,12 @@ The current app is a solid MVP, not a finished commercial store. Before a real l
 | Area | What is missing | Why it matters |
 | --- | --- | --- |
 | Payments | Only cash on delivery | Most customers expect card/wallet payment. Add Stripe, PayPal, or a local gateway (bKash, SSLCommerz, Razorpay...) with webhooks and refunds. |
-| Emails | Verification and password reset are sent, but there are no order emails | Customer needs an order confirmation, admin needs a new-order alert, customer needs a "shipped" email. Queue them and test real SMTP delivery. |
+| Email delivery | Development uses `MAIL_MAILER=log`; no bounce handling | Configure real SMTP and test verification, reset, order and contact emails before launch. A transactional provider (Postmark, Resend, SES) is more reliable than shared hosting mail. |
 | Money rules | Defaults are zero; the client's real policy is not configured | The order total must match what the customer actually pays. Set `SHOP_SHIPPING_*` and `SHOP_TAX_*`, then verify the invoice. |
 | Production env | `APP_ENV=local`, `APP_DEBUG=true`, SQLite, HTTP URL | Leaks debug data and is not a real deployment. |
-| Security | No HTTPS enforcement, no login/register limits (now added), no security headers | Account takeover and data exposure risks. |
+| Security | No HTTPS enforcement or security headers | Account takeover and data exposure risks. Login, registration, reset and contact endpoints are already throttled. |
 | Backups | None | One bad deploy and the shop's data is gone. |
-| Legal | No terms, privacy, returns or contact pages | Payment providers and customers require them. |
+| Legal | Templates are included, but the copy is generic | Terms, privacy and returns must match the client's real policy, jurisdiction and business details. Replace the placeholder company address/email and have the wording reviewed. |
 | QA | Not tested on real phones, slow networks, or with payment failures | A broken checkout at launch damages trust. |
 
 ### Minimum production configuration
@@ -111,14 +111,13 @@ Pick these in order of what the customer actually asks for:
 2. **Variants** — size, colour, weight; each with its own stock and price.
 3. **Shipping zones** — different flat rates or free-shipping thresholds per city or country (the current rules are global).
 4. **Coupons / discounts.**
-5. **Order emails** — confirmation, admin alert and shipped notifications.
-6. **Reviews and ratings** (moderated).
-7. **Wishlist.**
-8. **Better catalogue** — sort by price/newest, price range filter, "related products" (already there).
-9. **SEO** — per-product meta title/description, Open Graph image, `sitemap.xml`, product structured data, canonical URLs.
-10. **Admin quality of life** — sales chart, low-stock alerts by email, audit log, soft deletes, CSV export.
-11. **Performance** — image CDN, cache headers, database indexes for `products(is_active, stock)`, `orders(status, created_at)`.
-12. **Security headers** — CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`.
+5. **Reviews and ratings** (moderated).
+6. **Wishlist.**
+7. **Better catalogue** — sort by price/newest, price range filter, "related products" (already there).
+8. **SEO** — per-product meta title/description, Open Graph image, `sitemap.xml`, product structured data, canonical URLs.
+9. **Admin quality of life** — sales chart, low-stock alerts by email, audit log, soft deletes, CSV export.
+10. **Performance** — image CDN, cache headers, database indexes for `products(is_active, stock)`, `orders(status, created_at)`.
+11. **Security headers** — CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`.
 
 Do not build all of these speculatively. Sell them as add-ons or include them in a higher package.
 
@@ -131,7 +130,7 @@ Do not build all of these speculatively. Sell them as add-ons or include them in
 | Package | Contents | Notes |
 | --- | --- | --- |
 | **Starter** | Catalogue, cart, COD checkout, accounts, admin, deployment | What you have now, finished and cleaned. |
-| **Standard** | Starter + payment gateway + order emails | The realistic "online store" offer. Shipping/tax, order numbers and PDF invoices are already included. |
+| **Standard** | Starter + payment gateway | The realistic "online store" offer. Shipping/tax, order numbers, PDF invoices, order emails, legal pages and contact form are already included. |
 | **Care plan** | Hosting, backups, updates, small content changes, uptime monitoring | Monthly recurring revenue. |
 
 ### Price formula
@@ -187,8 +186,7 @@ Put these in writing, even for a friend:
 
 - If you sell **today**: "custom store MVP, cash on delivery, admin panel, deployment and training" —
   price it accordingly and put payments/emails in phase two.
-- If you wait until payments, emails, shipping and invoices are done: you can sell a proper small
-  online store at a materially higher price.
+- If you wait until payments are done: you can sell a proper small online store at a materially higher price.
 
 The second path is usually worth the extra 1–2 weeks.
 
@@ -202,7 +200,7 @@ The second path is usually worth the extra 1–2 weeks.
 - [ ] Payment gateway live keys + webhook secret configured and tested
 - [ ] Real SMTP delivery tested for verification and password-reset emails
 - [ ] Order confirmation, admin alert and shipped emails tested
-- [ ] Legal pages published (terms, privacy, returns, contact)
+- [ ] Legal pages customized and reviewed (terms, privacy, returns, contact)
 - [ ] Shipping/tax rules and invoice company details match the client's real policy
 - [ ] A real order and its PDF invoice checked end to end
 - [ ] Backups scheduled and a restore tested

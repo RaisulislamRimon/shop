@@ -7,6 +7,8 @@ A beginner-friendly shop with the core features you need:
 - Checkout with cash-on-delivery orders, configurable shipping and tax, automatic stock updates, and restocking when an order is cancelled
 - Customer accounts with email verification, password reset and order history
 - Human-readable order numbers (for example `SHP-20261128-A1B2C3`) and downloadable PDF invoices
+- Order emails: customer confirmation with PDF invoice, admin new-order alert, and shipped/completed/cancelled updates
+- Terms, privacy, returns and contact pages, with a working contact form
 - Admin panel (dashboard, product CRUD with image upload, categories, order status, invoices)
 - Plain CSS — no `npm` build step required
 
@@ -106,6 +108,8 @@ resources/views/
   account/           customer order pages
   admin/             admin pages
   invoices/          PDF invoice template
+  legal/             terms, privacy and returns pages
+  emails/            contact form email template
   partials/          reusable pieces (product card, pagination, status badge, totals)
 public/css/app.css   the whole stylesheet
 routes/web.php       every URL of the app
@@ -145,6 +149,19 @@ The same rules are used on the cart, checkout, stored order and invoice.
 **Use MySQL instead of SQLite** — set `DB_CONNECTION=mysql` and the `DB_*` values in `.env`, then run
 `php artisan migrate --seed`.
 
+**Edit the legal pages** — change the wording in `resources/views/legal/terms.blade.php`,
+`privacy.blade.php` and `returns.blade.php`. The return window comes from `SHOP_RETURNS_DAYS` and the
+"last updated" date from `SHOP_LEGAL_UPDATED`. Have the final wording reviewed for your country before
+launch.
+
+**Receive contact form messages** — set `SHOP_COMPANY_EMAIL` in `.env`. Messages are sent there, or to
+`MAIL_FROM_ADDRESS` when it is empty. Reply-To is set to the customer's email address. The form is
+throttled to 3 submissions per minute and includes a hidden honeypot field.
+
+**Order emails** — customers get a confirmation with the PDF invoice attached, the store gets a new-order
+alert at `SHOP_COMPANY_EMAIL`, and customers get an update when an order is shipped, completed or
+cancelled. Emails are sent during the request; move the mailables to the queue if you expect high volume.
+
 **Upload product images** — Admin → Products → New/Edit product. Files are stored in `storage/app/public/products`; `php artisan storage:link` must have been run once.
 
 **Reset the database** (deletes all data and re-seeds):
@@ -153,9 +170,9 @@ The same rules are used on the cart, checkout, stored order and invoice.
 php artisan migrate:fresh --seed
 ```
 
-**Test emails locally** — the development `.env` uses `MAIL_MAILER=log`, so verification and
-password-reset emails are written to `storage/logs/laravel.log`. Open the log and copy the link.
-For a real inbox view, use Mailpit (bundled with Laragon) or set up SMTP in `.env`.
+**Test emails locally** — the development `.env` uses `MAIL_MAILER=log`, so verification,
+password-reset, order and contact emails are written to `storage/logs/laravel.log`. Open the log and
+copy the link. For a real inbox view, use Mailpit (bundled with Laragon) or set up SMTP in `.env`.
 
 New customers must verify their email before checkout. Accounts that existed before verification
 was added are marked verified by the migration, so nobody is locked out.
@@ -172,7 +189,8 @@ was added are marked verified by the migration, so nobody is locked out.
 
 The core flows are covered by feature tests: catalogue and search, cart, checkout, stock checks,
 shipping and tax rules, order numbers, PDF invoices (including access control), registration,
-login, email verification, password reset, order ownership, and the admin area.
+login, email verification, password reset, legal pages, the contact form, order ownership, and the
+admin area.
 
 ```sh
 php artisan test
@@ -196,10 +214,9 @@ php artisan test
 Once the core feels solid, add features one at a time:
 
 1. **Real payments** — Stripe Checkout or PayPal (never store card numbers yourself).
-2. **Order confirmation emails** — Laravel notifications + Mailpit (bundled with Laragon).
-3. **Product variants** (size/colour) and multiple images.
-4. **Coupons and discounts.**
-5. **Shipping zones** — different fees per city or country.
-6. **Deployment** — a small VPS with Forge/Ploi, or a Laravel-friendly host.
+2. **Product variants** (size/colour) and multiple images.
+3. **Coupons and discounts.**
+4. **Shipping zones** — different fees per city or country.
+5. **Deployment** — a small VPS with Forge/Ploi, or a Laravel-friendly host.
 
 Keep `APP_DEBUG=false` and use a strong `APP_KEY` in production.

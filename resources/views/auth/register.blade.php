@@ -37,6 +37,12 @@
                 <button type="submit" class="button button-primary button-block">Create account</button>
             </form>
 
+            <p class="hint">
+                By creating an account you agree to our
+                <a href="{{ route('legal.terms') }}">terms</a> and
+                <a href="{{ route('legal.privacy') }}">privacy policy</a>.
+            </p>
+
             <p class="auth-alt">
                 Already registered? <a href="{{ route('login') }}">Log in</a>
             </p>

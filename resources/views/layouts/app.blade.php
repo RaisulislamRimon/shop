@@ -13,6 +13,7 @@
 
         <nav class="main-nav">
             <a href="{{ route('products.index') }}" @class(['active' => request()->routeIs('products.*')])>Shop</a>
+            <a href="{{ route('contact.show') }}" @class(['active' => request()->routeIs('contact.*')])>Contact</a>
             @auth
                 <a href="{{ route('account.orders.index') }}" @class(['active' => request()->routeIs('account.orders.*')])>My orders</a>
             @endauth
@@ -75,6 +76,14 @@
 <footer class="site-footer">
     <div class="container footer-inner">
         <span>&copy; {{ date('Y') }} {{ config('app.name') }}. All rights reserved.</span>
+
+        <nav class="footer-links" aria-label="Legal">
+            <a href="{{ route('legal.terms') }}">Terms</a>
+            <a href="{{ route('legal.privacy') }}">Privacy</a>
+            <a href="{{ route('legal.returns') }}">Returns</a>
+            <a href="{{ route('contact.show') }}">Contact</a>
+        </nav>
+
         <span>Built with PHP &amp; Laravel</span>
     </div>
 </footer>

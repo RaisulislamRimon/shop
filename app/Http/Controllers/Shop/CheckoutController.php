@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Services\Cart;
 use App\Services\OrderCalculator;
+use App\Services\OrderNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +26,7 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function store(Request $request, Cart $cart, OrderCalculator $calculator)
+    public function store(Request $request, Cart $cart, OrderCalculator $calculator, OrderNotifier $notifier)
     {
         $items = $cart->contents();
 
@@ -102,6 +103,8 @@ class CheckoutController extends Controller
         });
 
         $cart->clear();
+
+        $notifier->orderPlaced($order);
 
         return redirect()->route('checkout.success', $order);
     }

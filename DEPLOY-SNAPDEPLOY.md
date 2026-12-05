@@ -72,7 +72,7 @@ The repository's `Dockerfile` and `docker/entrypoint.sh` are used as-is. No code
 | `APP_NAME` | `Shop` |
 | `APP_ENV` | `production` |
 | `APP_DEBUG` | `false` |
-| `APP_KEY_SEED` | a long random string (see below) |
+| `APP_KEY` | `base64:...` (see below) |
 | `APP_URL` | your `https://...containers.snapdeploy.app` URL (set after the first deploy) |
 | `LOG_CHANNEL` | `stderr` |
 | `LOG_LEVEL` | `warning` |
@@ -99,27 +99,24 @@ The repository's `Dockerfile` and `docker/entrypoint.sh` are used as-is. No code
 | `ADMIN_EMAIL` | your email address |
 | `ADMIN_PASSWORD` | a strong password (do not use `password`) |
 
-`APP_KEY_SEED` can be any long random string. Generate one with a password manager, or run this in a
-terminal and paste the result:
+Generate an `APP_KEY` with a password manager, or run this in a terminal and paste the result:
 
 ```sh
-php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+php -r "echo 'base64:'.base64_encode(random_bytes(32)), PHP_EOL;"
 ```
 
-Do not change `APP_KEY_SEED` later. Changing it logs everyone out and invalidates encrypted data.
+Do not change `APP_KEY` later. Changing it logs everyone out and invalidates encrypted data.
+The entrypoint also accepts `APP_KEY_SEED` and derives the key from it if `APP_KEY` is not set.
 
-### If SnapDeploy cannot detect the port
+### If SnapDeploy asks for a start command
 
-SnapDeploy may label the app **NODEJS** and warn about a port mismatch. That is because the
-repository still contains a `package.json` for Vite, even though this shop uses plain CSS and does
-not need a Node build. SnapDeploy uses the `Dockerfile` when one exists, so the warning is harmless:
-the entrypoint reads `PORT`, and Apache listens on whatever port SnapDeploy passes.
+The Node/Vite scaffolding has been removed, so a fresh scan should detect the `Dockerfile` and the
+PHP stack. If SnapDeploy still shows a Node screen asking for `node index.js` or `npm start`, cancel
+that deployment and start a new one from the latest `main` commit — the scan is cached from the
+earlier commit.
 
-- **Leave the port at `3000`** and deploy, or set it to `80` to match the Dockerfile. Both work.
-- Do **not** change `EXPOSE 80` in the Dockerfile.
-- In the build log, confirm you see Docker steps such as `apt-get update`,
-  `docker-php-ext-install` and `composer install`. If you only see `npm install` or
-  `npm run build`, SnapDeploy built it as Node by mistake; stop and ask for the fix.
+The container port can stay at `3000` or be set to `80`; the entrypoint reads `PORT`, and Apache
+listens on whatever SnapDeploy passes. Do not change `EXPOSE 80` in the Dockerfile.
 
 ---
 

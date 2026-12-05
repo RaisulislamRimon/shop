@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class ProductController extends Controller
 {
@@ -18,15 +19,18 @@ class ProductController extends Controller
             ->active()
             ->with('category')
             ->when($search !== '', function ($query) use ($search) {
-                $query->where(function ($query) use ($search) {
-                    $query->where('name', 'like', '%'.$search.'%')
-                        ->orWhere('description', 'like', '%'.$search.'%');
+                $term = '%'.Str::lower($search).'%';
+
+                $query->where(function ($query) use ($term) {
+                    $query->whereRaw('LOWER(name) LIKE ?', [$term])
+                        ->orWhereRaw('LOWER(description) LIKE ?', [$term]);
                 });
             })
             ->when($categorySlug !== '', function ($query) use ($categorySlug) {
                 $query->whereHas('category', fn ($query) => $query->where('slug', $categorySlug));
             })
             ->latest()
+            ->latest('id')
             ->paginate(9)
             ->withQueryString();
 

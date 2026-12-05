@@ -36,7 +36,7 @@ class ShopTest extends TestCase
 
     public function test_storefront_pages_load(): void
     {
-        $product = Product::active()->firstOrFail();
+        $product = Product::active()->latest()->latest('id')->firstOrFail();
 
         $this->get('/')->assertOk()->assertSee('Latest arrivals');
         $this->get('/products')->assertOk()->assertSee($product->name);
@@ -59,6 +59,10 @@ class ShopTest extends TestCase
             ->assertOk()
             ->assertSee('Denim Jacket')
             ->assertDontSee('Wireless Headphones');
+
+        $this->get('/products?q=denim')
+            ->assertOk()
+            ->assertSee('Denim Jacket');
     }
 
     public function test_customer_can_add_update_and_remove_cart_items(): void

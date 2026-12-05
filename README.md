@@ -84,7 +84,27 @@ Try the full flow: add a product to the cart → check out → open **My orders*
 
 ---
 
-## 4. How the code is organised
+## 4. Deploy it for free
+
+The project includes a `Dockerfile` and `render.yaml`, so it can run on **Render's free plan** with a
+free **Neon PostgreSQL** database:
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/RaisulislamRimon/shop)
+
+The short version:
+
+1. Create a free Neon project and copy its PostgreSQL connection string.
+2. On Render, choose **New → Blueprint**, connect this repository, and paste the connection string
+   into `DB_URL`.
+3. Wait for the build, then open the `https://...onrender.com` URL.
+
+The detailed walkthrough, free-tier limits and troubleshooting are in **[DEPLOY.md](DEPLOY.md)**.
+The free service sleeps after 15 idle minutes and uploaded images are temporary; the database and
+orders are stored on Neon and survive restarts.
+
+---
+
+## 5. How the code is organised
 
 ```
 app/
@@ -113,6 +133,10 @@ resources/views/
   partials/          reusable pieces (product card, pagination, status badge, totals)
 public/css/app.css   the whole stylesheet
 routes/web.php       every URL of the app
+Dockerfile           production image (PHP 8.4 + Apache)
+docker/entrypoint.sh migrations, seeding and caches at container start
+render.yaml          free Render deployment blueprint
+DEPLOY.md            step-by-step free deployment guide
 ```
 
 ### How a request flows
@@ -127,7 +151,7 @@ The cart lives in the session as `[product_id => quantity]`. `App\Services\Cart`
 
 ---
 
-## 5. Common tasks
+## 6. Common tasks
 
 **Change the currency symbol** — edit `SHOP_CURRENCY` in `.env` (or `config/shop.php`).
 
@@ -185,7 +209,7 @@ was added are marked verified by the migration, so nobody is locked out.
 
 ---
 
-## 6. Tests
+## 7. Tests
 
 The core flows are covered by feature tests: catalogue and search, cart, checkout, stock checks,
 shipping and tax rules, order numbers, PDF invoices (including access control), registration,
@@ -196,7 +220,7 @@ admin area.
 php artisan test
 ```
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 | Problem | Fix |
 | --- | --- |
@@ -209,7 +233,7 @@ php artisan test
 
 ---
 
-## 8. Where to go next
+## 9. Where to go next
 
 Once the core feels solid, add features one at a time:
 
@@ -217,6 +241,6 @@ Once the core feels solid, add features one at a time:
 2. **Product variants** (size/colour) and multiple images.
 3. **Coupons and discounts.**
 4. **Shipping zones** — different fees per city or country.
-5. **Deployment** — a small VPS with Forge/Ploi, or a Laravel-friendly host.
+5. **Deployment** — the free Render + Neon setup in [DEPLOY.md](DEPLOY.md) for a demo, or a small VPS with Forge/Ploi for a real shop.
 
 Keep `APP_DEBUG=false` and use a strong `APP_KEY` in production.

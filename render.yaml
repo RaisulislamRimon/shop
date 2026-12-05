@@ -1,0 +1,66 @@
+services:
+  - type: web
+    name: shop
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /up
+    autoDeploy: true
+    envVars:
+      - key: APP_NAME
+        value: Shop
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY_SEED
+        generateValue: true
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: warning
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        sync: false
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: FILESYSTEM_DISK
+        value: public
+      - key: MAIL_MAILER
+        value: log
+      - key: MAIL_FROM_ADDRESS
+        value: shop@example.com
+      - key: MAIL_FROM_NAME
+        value: Shop
+      - key: SHOP_CURRENCY
+        value: "$"
+      - key: SHOP_COMPANY_NAME
+        value: Shop
+      - key: SHOP_SHIPPING_FLAT_RATE
+        value: "5"
+      - key: SHOP_SHIPPING_FREE_OVER
+        value: "50"
+      - key: SHOP_TAX_RATE
+        value: "0"
+      - key: SHOP_TAX_INCLUDED
+        value: "false"
+      - key: SHOP_TAX_APPLY_TO_SHIPPING
+        value: "false"
+      - key: SHOP_LEGAL_UPDATED
+        value: "5 December 2026"
+      - key: SHOP_RETURNS_DAYS
+        value: "14"
+      - key: SEED_DEMO_CATALOG
+        value: "true"
+      - key: ADMIN_NAME
+        value: Store Admin
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

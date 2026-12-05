@@ -19,6 +19,11 @@ The current app is a solid MVP, not a finished commercial store. Before a real l
 
 ## 2. Production blockers (must have)
 
+> For a **free public demo**, see [DEPLOY.md](DEPLOY.md). That setup uses Render's free Docker service
+> and a free Neon database. It is fine for showing the shop to people, but it is not a production
+> setup: the service sleeps after 15 idle minutes, uploaded images are temporary, and email is written
+> to the logs.
+
 | Area | What is missing | Why it matters |
 | --- | --- | --- |
 | Payments | Only cash on delivery | Most customers expect card/wallet payment. Add Stripe, PayPal, or a local gateway (bKash, SSLCommerz, Razorpay...) with webhooks and refunds. |
@@ -68,6 +73,9 @@ SQLite is fine for a tiny shop on one server, but MySQL is the safer default for
 better concurrency, easier backups, and every host supports it.
 
 ### Deploy commands
+
+The included `Dockerfile` / `docker/entrypoint.sh` runs these automatically on Render. On a VPS or
+shared host, run them yourself after each deploy:
 
 ```sh
 composer install --no-dev --optimize-autoloader
@@ -207,4 +215,5 @@ The second path is usually worth the extra 1–2 weeks.
 - [ ] Queue worker and scheduler running
 - [ ] Uptime and error monitoring active
 - [ ] Client trained and given credentials + documentation
+- [ ] Free demo deployment (optional) checked against [DEPLOY.md](DEPLOY.md)
 - [ ] Final payment received, code ownership transferred

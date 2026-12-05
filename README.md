@@ -102,6 +102,10 @@ The detailed walkthrough, free-tier limits and troubleshooting are in **[DEPLOY.
 The free service sleeps after 15 idle minutes and uploaded images are temporary; the database and
 orders are stored on Neon and survive restarts.
 
+> **No credit card?** Render sometimes asks new accounts to add a card for identity verification.
+> If you cannot add one, use **[DEPLOY-SNAPDEPLOY.md](DEPLOY-SNAPDEPLOY.md)** instead: SnapDeploy runs
+> the same `Dockerfile` for free, also without a card, with Neon as the database.
+
 ---
 
 ## 5. How the code is organised
@@ -137,6 +141,7 @@ Dockerfile           production image (PHP 8.4 + Apache)
 docker/entrypoint.sh migrations, seeding and caches at container start
 render.yaml          free Render deployment blueprint
 DEPLOY.md            step-by-step free deployment guide
+DEPLOY-SNAPDEPLOY.md same deployment without a credit card (SnapDeploy + Neon)
 ```
 
 ### How a request flows

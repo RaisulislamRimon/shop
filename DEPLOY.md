@@ -8,6 +8,10 @@ This guide puts the shop online on a public `https://...onrender.com` URL for **
 You need two free accounts. I cannot create them or accept the providers' terms for you, but the
 project is already prepared: `Dockerfile`, `docker/entrypoint.sh` and `render.yaml` do the work.
 
+> **Render asked you for a card?** That is an identity check, not a charge, but you cannot continue
+> without one. Use **[DEPLOY-SNAPDEPLOY.md](DEPLOY-SNAPDEPLOY.md)** instead. SnapDeploy runs the same
+> `Dockerfile` for free, with no card, and uses the same Neon database.
+
 > **This is a demo deployment, not a production shop.** The free Render service sleeps after 15 idle
 > minutes, uploaded images are lost when it restarts, and email is written to the logs instead of
 > being delivered. The database (users, orders, products) is stored on Neon and survives restarts.
